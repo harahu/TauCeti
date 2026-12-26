@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.Geometry.Manifold.ContMDiff.Pi
+import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Connected.Level.Set
@@ -36,9 +38,10 @@ Since `L ⊆ W`, the set `L` is also the connected component of its level in `W`
 (`Topology.IsInducing.image_connectedComponentIn_preimage`), and it is compact and regular there
 when it is so in `M`
 (`IsNondegenerate.exists_opens_isCompact_connectedComponentIn_isCompleteVectorField`).
-Reading the complete flows on `W` in `M`, each `X_{F_i}` is complete along `L`: its maximal flow
-through a point of `L` is defined at every time and stays in `L`
-(`IsNondegenerate.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact`).
+On `M` itself, the Hamiltonian flow of any linear combination of the `F_i` is defined for all
+time on `L` and preserves `L`. More generally, the same holds for any `C²` Hamiltonian having
+the `F_i` as differentiable first integrals. The trajectory stays in their common level by
+conservation, hence in `L` by connectedness, and so exists for all time by compactness.
 
 This is how the theorems about the action of complete commuting Hamiltonian flows, such as the
 Liouville–Arnold theorem near a compact regular component of a level, hold with no global
@@ -57,8 +60,11 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_opens_isCompact_connectedComponentIn_isCompleteVectorField`: a compact regular component
   of a level is a compact regular component of a level of the restricted family on such a
   neighbourhood.
-* `mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact`: the Hamiltonian vector fields
-  of the family are complete along a compact component of a level, and their flows preserve it.
+* `mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral`: a Hamiltonian flow
+  exists for all time on a compact component of a level of its first integrals and preserves it.
+* `mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact` and
+  `mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn`:
+  this applies to the `F_i` and their linear combinations.
 
 ## References
 
@@ -69,7 +75,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 public section
 
 open Set TopologicalSpace
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Matrix
 
 namespace TauCeti
 
@@ -180,6 +186,33 @@ theorem exists_opens_isCompact_connectedComponentIn_isCompleteVectorField [T2Spa
   refine ⟨W, hxW, himage, by rwa [Subtype.isCompact_iff, himage], fun z hz ↦ ?_, hcommW, hcW⟩
   exact (hreg z (himage ▸ mem_image_of_mem _ hz)).comp (isRegularPoint_subtype_val z)
 
+/-- **A Hamiltonian flow is complete along a compact component of a level of first integrals.**
+Let the functions `F_i` be differentiable first integrals of the `C²` Hamiltonian `f`. If the
+component of `x` in its level of `F` is compact, then the flow of `f` from every point `y` of
+the component is defined for all time and stays in the component. -/
+theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral [T2Space M]
+    [BoundarylessManifold I M] {ι : Type*} {F : M → ι → ℝ} {f : M → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hF : ∀ i, MDifferentiable I 𝓘(ℝ) (F · i))
+    (hFf : ∀ i, σ.IsFirstIntegral f (F · i))
+    {x : M} (hK : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x)) {y : M}
+    (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) (t : ℝ) :
+    (t, y) ∈ flowDomain (σ.hamiltonianVectorField f) ∧
+      flowOf (σ.hamiltonianVectorField f) t y ∈ connectedComponentIn (F ⁻¹' {F x}) x := by
+  have hv := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (by rwa [one_add_one_eq_two])
+  have hstay : MapsTo (maximalIntegralCurve (σ.hamiltonianVectorField f) y)
+      (maximalIntegralCurveInterval (σ.hamiltonianVectorField f) y)
+      (connectedComponentIn (F ⁻¹' {F x}) x) := by
+    rw [← connectedComponentIn_preimage_singleton_eq hy, mapsTo_iff_image_subset]
+    refine (isPreconnected_maximalIntegralCurveInterval.image _
+      (isMIntegralCurveOn_maximalIntegralCurve hv).continuousOn).subset_connectedComponentIn
+        ⟨0, zero_mem_maximalIntegralCurveInterval hv.contMDiffAt, maximalIntegralCurve_zero⟩ ?_
+    rintro _ ⟨s, hs, rfl⟩
+    exact funext fun i ↦ (hFf i).apply_maximalIntegralCurve hσ hf (hF i) hs
+  have ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField f) y :=
+    maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv hK hstay ▸ mem_univ t
+  rw [mem_flowDomain, flowOf_apply]
+  exact ⟨ht, hstay ht⟩
+
 /-- **Commuting Hamiltonian flows are complete along a compact component of a level.** Let `F` be
 a family of pairwise Poisson-commuting `C²` functions for a nondegenerate form `σ` on a
 finite-dimensional boundaryless Hausdorff manifold, and let the connected component `L` of `x` in
@@ -193,35 +226,29 @@ theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact [T2Space
     (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) (t : ℝ) :
     (t, y) ∈ flowDomain (σ.hamiltonianVectorField (F · i)) ∧
       flowOf (σ.hamiltonianVectorField (F · i)) t y ∈ connectedComponentIn (F ⁻¹' {F x}) x := by
-  obtain ⟨W, hLW, -, -, hcW⟩ :=
-    hσ.exists_opens_isCompleteVectorField_hamiltonianVectorField hF hcomm hK
   have hFi (j : ι) : ContMDiff I 𝓘(ℝ) 2 (F · j) := contMDiff_pi_module_iff.1 hF j
-  -- A global integral curve of the complete restricted field through `y`, read in `M`, is an
-  -- integral curve of `X_{F_i}`, since the inclusion of `W` carries Hamiltonian vector fields of
-  -- restrictions to those on `M`.
-  obtain ⟨γ, hγ0, hγ⟩ := (isCompleteVectorField_iff_exists_isMIntegralCurve
-    ((hσ.mpullback_subtype_val W).contMDiff_hamiltonianVectorField (n := 1) (by simp)
-      ((hFi i).comp contMDiff_subtypeVal))).1 (hcW i) ⟨y, hLW hy⟩
-  have hγM : IsMIntegralCurve (fun s ↦ (γ s : M)) (σ.hamiltonianVectorField (F · i)) :=
-    isMIntegralCurve_iff_isMIntegralCurveOn.2
-      (hγ.isMIntegralCurveOn univ).coe_of_hamiltonianVectorField_mpullback_subtype_val
-  have hγ0' : (γ 0 : M) = y := congrArg Subtype.val hγ0
-  refine ⟨mem_flowDomain.2 ?_, ?_⟩
-  · rw [hγM.maximalIntegralCurveInterval_eq_univ hγ0']
-    exact mem_univ t
-  rw [← hγ0', hγM.flowOf_eq
-    (fun _ ↦ hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hFi i) _) t]
-  -- The curve stays in the level of `y`, since every `F_j` is a first integral of `F_i`; being
-  -- connected, it stays in the component of `y` in that level, which is `L`.
-  have hlev : range (fun s ↦ (γ s : M)) ⊆ F ⁻¹' {F y} := by
-    rintro _ ⟨s, rfl⟩
-    refine funext fun j ↦ ?_
-    rw [← hγ0']
-    exact (isFirstIntegral_iff.2 fun z ↦ hcomm j i z).apply_eq_of_isMIntegralCurve hγM
-      (fun s ↦ ((hFi j).mdifferentiable (by simp)) _) 0 s
-  rw [← connectedComponentIn_preimage_singleton_eq hy]
-  exact (isPreconnected_range hγM.continuous).subset_connectedComponentIn ⟨0, hγ0'⟩ hlev
-    (mem_range_self t)
+  exact hσ.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral (hFi i)
+    (fun j ↦ (hFi j).mdifferentiable (by simp))
+    (fun j ↦ isFirstIntegral_iff.2 (hcomm j i)) hK hy t
+
+/-- The Hamiltonian flow of a linear combination `v ⬝ᵥ F` of pairwise Poisson-commuting `C²`
+functions is defined for all time from each point of a compact component of a level of `F`
+and stays in it. -/
+theorem mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
+    [T2Space M] [BoundarylessManifold I M] {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) 2 F) (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
+    {x : M} (hK : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x))
+    (v : ι → ℝ) (t : ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) :
+    (t, y) ∈ flowDomain (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) ∧
+      flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y ∈
+        connectedComponentIn (F ⁻¹' {F x}) x := by
+  classical
+  have hFi (i : ι) := (contMDiff_pi_module_iff.1 hF i).mdifferentiable (by simp)
+  refine hσ.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral
+    (contMDiff_const.dotProduct hF) hFi (fun i ↦ isFirstIntegral_iff.2 fun z ↦ ?_) hK hy t
+  simpa only [single_one_dotProduct] using
+    poissonBracket_dotProduct_eq_zero (fun j ↦ hFi j z) (fun j k ↦ hcomm j k z)
+      (Pi.single i 1) v
 
 end IsNondegenerate
 

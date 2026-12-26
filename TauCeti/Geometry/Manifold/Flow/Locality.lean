@@ -13,9 +13,10 @@ import TauCeti.Topology.Connected.Clopen
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` be a `C¹` vector field on a Hausdorff manifold. If `w` agrees with `v` along a trajectory
-of `v` and is `C¹` at each point of that trajectory, uniqueness identifies the two trajectories
-through the same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
+On a Hausdorff manifold, suppose a trajectory of `v` from time `0` to time `t` lies in an open
+set where `v` is `C¹`. If `w` agrees with `v` along the trajectory on an open time interval
+containing both times and is `C¹` along the closed segment, uniqueness identifies the trajectories
+at time `t` (`ContMDiffOn.flowOf_eq_of_forall_mem_Ioo`).
 
 If `w` agrees with `v` on an open set `U` containing the trajectory of `x` from time `0` to
 time `t`, then the flows agree at `(t, x)` even when `v` is only `C¹` on `U`
@@ -50,14 +51,14 @@ transitions whose last leg runs where the fields agree
 * `TauCeti.flowOf_eq_of_eqOn_of_straightening`: a locally injective differentiable map
   that turns model curves into translations near time zero identifies the flow of any field
   agreeing with the model on the open set.
-* `TauCeti.flowOf_eq_of_forall_mem_Ioo`: if `v` is globally `C¹`, a trajectory of `v` on an open
-  interval through zero is a trajectory of `w` when `w` is `C¹` and equals `v` at its points.
+* `ContMDiffOn.flowOf_eq_of_forall_mem_Ioo`: agreement along an open time interval identifies
+  the flows at a given time. Only the first field needs to be `C¹` on an open set.
 * `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: for a globally `C¹` field `v` with a closed orbit, it
   suffices that `w` be `C¹` and agree with `v` at the points of one period.
 * `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: on a boundaryless Banach manifold with
   `v` globally `C¹`, trajectories near a trajectory segment inside an open set stay in it.
-* `ContMDiffOn.exists_isMIntegralCurveOn_of_mapsTo_flowOf`: an integral curve on a larger
-  open interval stays in the same open set and realizes the endpoint of the flow.
+* `ContMDiffOn.exists_Ioo_isMIntegralCurveOn_flowOf`: the flow is defined, solves the equation
+  and stays in the same open set on a larger open interval.
 * `ContMDiffOn.flowOf_eq_of_eqOn`: the flows agree at `(t, x)` if the fields agree and are `C¹`
   on an open set containing the trajectory from time `0` to `t`.
 * `TauCeti.eventually_flowOf_eq_of_eqOn`: on a boundaryless Banach manifold with `v` globally
@@ -239,21 +240,54 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
 
-/-- **A trajectory along which two fields agree.** Let `v` be globally `C¹` and let the trajectory
-of `x` under `v` be defined on an open interval around `0`. If `w` is `C¹` at every point of that
-trajectory and agrees with `v` there, the trajectory of `x` under `w` is defined on the interval
-and equals it. -/
-theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {a b : ℝ} (hw : ∀ s ∈ Ioo a b, CMDiffAt 1 (T% w) (flowOf v s x))
-    (h0 : (0 : ℝ) ∈ Ioo a b)
-    (hdom : ∀ s ∈ Ioo a b, (s, x) ∈ flowDomain v)
-    (hvw : ∀ s ∈ Ioo a b, w (flowOf v s x) = v (flowOf v s x)) (ht : t ∈ Ioo a b) :
+/-- **A flow segment in an open set.** Suppose `v` is `C¹` on `U` and the flow from `x` is
+defined through time `t` and stays in `U` between `0` and `t`. On some open interval containing
+both times the flow is defined, solves the equation and takes values in `U`. -/
+theorem _root_.ContMDiffOn.exists_Ioo_isMIntegralCurveOn_flowOf
+    (hv : ContMDiffOn I I.tangent 1 (T% v) U) (hU : IsOpen U)
+    (ht : (t, x) ∈ flowDomain v) (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
+    ∃ a b : ℝ, 0 ∈ Ioo a b ∧ t ∈ Ioo a b ∧ (∀ s ∈ Ioo a b, (s, x) ∈ flowDomain v) ∧
+      IsMIntegralCurveOn (fun s ↦ flowOf v s x) v (Ioo a b) ∧
+      MapsTo (fun s ↦ flowOf v s x) (Ioo a b) U := by
+  obtain ⟨γ, a, b, hγ, hγx, h0, ht', -⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
+  have hsub := (hγ.mono hseg).mapsTo_of_mapsTo_flowOf hγx hU hv ht htU
+  have hopen := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hU
+  obtain ⟨c, d, hcd, hγU⟩ := hopen.exists_Ioo_subset_of_uIcc_subset (subset_inter hseg hsub)
+  have hγ' := hγ.mono (hγU.trans inter_subset_left)
+  have heq : EqOn (fun s ↦ flowOf v s x) γ (Ioo c d) := fun s hs ↦
+    (flowOf_apply v s x).trans (hγ'.eqOn_maximalIntegralCurve
+      (fun _ hu ↦ hv.contMDiffAt (hU.mem_nhds (hγU hu).2)) (hcd left_mem_uIcc) hγx hs)
+  refine ⟨c, d, hcd left_mem_uIcc, hcd right_mem_uIcc,
+    fun _ hs ↦ mem_flowDomain.mpr (hγ'.subset_maximalIntegralCurveInterval
+      (hcd left_mem_uIcc) hγx hs), hγ'.congr heq, fun _ hs ↦ ?_⟩
+  exact (heq hs).symm ▸ (hγU hs).2
+
+/-- **A trajectory along which two fields agree.** Let `v` be `C¹` on an open set containing
+the trajectory of `x` from time `0` to `t`. Suppose `w` is `C¹` at each point of this segment
+and agrees with `v` along the trajectory on an open interval containing both times. Then the flow
+of `w` is defined at `(t, x)` and equals that of `v` there. The flow of `v` need only be known to
+exist at `(t, x)`. -/
+theorem _root_.ContMDiffOn.flowOf_eq_of_forall_mem_Ioo
+    (hv : ContMDiffOn I I.tangent 1 (T% v) U) (hU : IsOpen U) (ht : (t, x) ∈ flowDomain v)
+    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) {a b : ℝ}
+    (h0 : (0 : ℝ) ∈ Ioo a b) (ht' : t ∈ Ioo a b)
+    (hw : ∀ s ∈ uIcc 0 t, CMDiffAt 1 (T% w) (flowOf v s x))
+    (hvw : ∀ s ∈ Ioo a b, w (flowOf v s x) = v (flowOf v s x)) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  have hγ : IsMIntegralCurveOn (fun s ↦ flowOf v s x) w (Ioo a b) := fun s hs ↦ by
-    simpa only [hvw s hs] using (isMIntegralCurveOn_flowOf hv x).mono hdom s hs
-  refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
+  obtain ⟨c, d, hc, hd, -, hγ, -⟩ := hv.exists_Ioo_isMIntegralCurveOn_flowOf hU ht htU
+  have hseg := subset_inter (ordConnected_Ioo.uIcc_subset h0 ht')
+    (ordConnected_Ioo.uIcc_subset hc hd)
+  have hγw : IsMIntegralCurveOn (fun s ↦ flowOf v s x) w (Ioo a b ∩ Ioo c d) := fun s hs ↦ by
+    simpa only [hvw s hs.1] using hγ.mono inter_subset_right s hs
+  rw [Ioo_inter_Ioo] at hγw hseg
+  have hmem := hγw.subset_maximalIntegralCurveInterval (hseg left_mem_uIcc)
+    (flowOf_zero v x) (hseg right_mem_uIcc)
+  refine ⟨mem_flowDomain.mpr hmem, ?_⟩
+  rw [flowOf_apply w]
+  exact (hγw.mono hseg).eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_uIcc
+    (fun s hs ↦ hw s hs.1) left_mem_uIcc (flowOf_zero v x) ⟨right_mem_uIcc, hmem⟩
 
 /-- **Fields agreeing along a closed orbit.** Suppose `v` is globally `C¹` and `x` returns to
 itself at time `T₀ > 0`. If `w` is `C¹` and agrees with `v` at each `flowOf v s x` for
@@ -269,26 +303,9 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   have hd := mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne'
   obtain ⟨_, a, b, -, -, h0, ht, -⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp (hd t))
-  exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (hall (mem_univ s)).1) h0
-    (fun s _ ↦ hd s) (fun s _ ↦ (hall (mem_univ s)).2) ht
-
-/-- **An integral curve staying in an open set.** Suppose `v` is `C¹` on `U` and the flow
-from `x` is defined through time `t` and stays in `U` between `0` and `t`. There is an integral
-curve on an open interval containing both times, taking values in `U` and joining `x` to
-`flowOf v t x`. -/
-theorem _root_.ContMDiffOn.exists_isMIntegralCurveOn_of_mapsTo_flowOf
-    (hv : ContMDiffOn I I.tangent 1 (T% v) U) (hU : IsOpen U)
-    (ht : (t, x) ∈ flowDomain v) (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
-    ∃ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ v (Ioo a b) ∧ γ 0 = x ∧
-      0 ∈ Ioo a b ∧ t ∈ Ioo a b ∧ flowOf v t x = γ t ∧ MapsTo γ (Ioo a b) U := by
-  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
-  have hsub := (hγ.mono hseg).mapsTo_of_mapsTo_flowOf hγx hU hv ht htU
-  have hopen := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hU
-  obtain ⟨c, d, hcd, hγU⟩ := hopen.exists_Ioo_subset_of_uIcc_subset (subset_inter hseg hsub)
-  exact ⟨γ, c, d, hγ.mono (hγU.trans inter_subset_left), hγx, hcd left_mem_uIcc,
-    hcd right_mem_uIcc, (flowOf_apply v t x).trans heq, fun _ hs ↦ (hγU hs).2⟩
+  exact hv.contMDiffOn.flowOf_eq_of_forall_mem_Ioo isOpen_univ (hd t)
+    (fun _ _ ↦ mem_univ _) h0 ht (fun s _ ↦ (hall (mem_univ s)).1)
+    (fun s _ ↦ (hall (mem_univ s)).2)
 
 /-- Let `v` be `C¹` on an open set `U` containing the trajectory of `x` under `v` from time `0`
 to time `t`. If `w` agrees with `v` on `U`, its flow is defined at `(t, x)` and equals that of `v`.
@@ -297,15 +314,10 @@ theorem _root_.ContMDiffOn.flowOf_eq_of_eqOn (hv : ContMDiffOn I I.tangent 1 (T%
     (hU : IsOpen U) (hvw : EqOn w v U) (ht : (t, x) ∈ flowDomain v)
     (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq, hγU⟩ :=
-    hv.exists_isMIntegralCurveOn_of_mapsTo_flowOf hU ht htU
-  have hγw : IsMIntegralCurveOn γ w (Ioo a b) := fun s hs ↦ by
-    simpa only [hvw (hγU hs)] using hγ s hs
+  obtain ⟨a, b, h0, ht', -, -, hstay⟩ := hv.exists_Ioo_isMIntegralCurveOn_flowOf hU ht htU
   have hw : ContMDiffOn I I.tangent 1 (T% w) U := hv.congr fun y hy ↦ by simp [hvw hy]
-  refine ⟨mem_flowDomain.mpr (hγw.subset_maximalIntegralCurveInterval h0 hγx ht'), ?_⟩
-  rw [heq, flowOf_apply]
-  exact hγw.eqOn_maximalIntegralCurve (fun _ hs ↦ hw.contMDiffAt (hU.mem_nhds (hγU hs)))
-    h0 hγx ht'
+  exact hv.flowOf_eq_of_forall_mem_Ioo hU ht htU h0 ht'
+    (fun _ hs ↦ hw.contMDiffAt (hU.mem_nhds (htU hs))) (fun _ hs ↦ hvw (hstay hs))
 
 variable [BoundarylessManifold I M]
 

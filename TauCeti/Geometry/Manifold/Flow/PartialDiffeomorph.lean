@@ -89,14 +89,13 @@ theorem flowOf_eq_symm_flowOf
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
     (htarget : ∀ s ∈ uIcc 0 t, flowOf Y s (Φ x) ∈ Φ.target) :
     (t, x) ∈ flowDomain X ∧ flowOf X t x = Φ.symm (flowOf Y t (Φ x)) := by
-  obtain ⟨η, l, r, hη, hη0, h0, ht', he, hstay⟩ :=
-    hY.exists_isMIntegralCurveOn_of_mapsTo_flowOf Φ.open_target ht (fun s hs ↦ htarget s hs)
+  obtain ⟨l, r, h0, ht', -, hη, hstay⟩ :=
+    hY.exists_Ioo_isMIntegralCurveOn_flowOf Φ.open_target ht (fun s hs ↦ htarget s hs)
   have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
-  have hγ : IsMIntegralCurveOn (Φ.symm ∘ η) X (Ioo l r) :=
+  have hγ : IsMIntegralCurveOn (fun s ↦ Φ.symm (flowOf Y s (Φ x))) X (Ioo l r) :=
     hη.map_of_mfderiv_eq (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hstay hs))
       (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hstay hs))
-  have hγ0 : (Φ.symm ∘ η) 0 = x := (congrArg Φ.symm hη0).trans (Φ.left_inv hx)
-  rw [he]
+  have hγ0 := (congrArg Φ.symm (flowOf_zero Y (Φ x))).trans (Φ.left_inv hx)
   exact hγ.flowOf_eq_of_locallyInjective h0 hγ0 ht' Φ.open_source
     (fun _ hw ↦ Φ.map_target (hstay (hseg hw)))
     (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hstay (hseg hw))), Φ.injOn⟩)
