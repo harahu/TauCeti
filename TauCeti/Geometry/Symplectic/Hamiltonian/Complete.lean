@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
-import TauCeti.Topology.Connected.Level.Set
 
 /-!
 # Completeness of Hamiltonian vector fields with proper first integrals
@@ -123,19 +122,8 @@ theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral
     (t, y) ∈ flowDomain (σ.hamiltonianVectorField f) ∧
       flowOf (σ.hamiltonianVectorField f) t y ∈ connectedComponentIn (F ⁻¹' {F x}) x := by
   have hv := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (by rwa [one_add_one_eq_two])
-  have hstay : MapsTo (maximalIntegralCurve (σ.hamiltonianVectorField f) y)
-      (maximalIntegralCurveInterval (σ.hamiltonianVectorField f) y)
-      (connectedComponentIn (F ⁻¹' {F x}) x) := by
-    rw [← connectedComponentIn_preimage_singleton_eq hy, mapsTo_iff_image_subset]
-    refine (isPreconnected_maximalIntegralCurveInterval.image _
-      (isMIntegralCurveOn_maximalIntegralCurve hv).continuousOn).subset_connectedComponentIn
-        ⟨0, zero_mem_maximalIntegralCurveInterval hv.contMDiffAt, maximalIntegralCurve_zero⟩ ?_
-    rintro _ ⟨s, hs, rfl⟩
-    exact funext fun i ↦ (hFf i).apply_maximalIntegralCurve hσ hf (hF i) hs
-  have ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField f) y :=
-    maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv hK hstay ▸ mem_univ t
-  rw [mem_flowDomain, flowOf_apply]
-  exact ⟨ht, hstay ht⟩
+  exact hv.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact hK hy
+    (fun _ hs ↦ funext fun i ↦ (hFf i).apply_maximalIntegralCurve hσ hf (hF i) hs) t
 
 /-- **A Hamiltonian vector field with first integrals with compact levels is complete.** If the
 functions `G_i = G (·) i` are differentiable first integrals of a `C²` Hamiltonian `f` and the

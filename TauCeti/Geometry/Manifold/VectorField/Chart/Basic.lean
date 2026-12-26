@@ -28,8 +28,8 @@ ball of `ρ` lies in the chart target, the flow lines of `bumpChartField x ρ v`
 lines with velocity `v` in the chart. Uniqueness follows from smoothness of the model field.
 In finite dimension, if the closed outer ball also lies in the target, the field is compactly
 supported. These coordinate motions are used in Milnor's proof of the homogeneity lemma.
-The field is linear in `v`, so its value at a point `z` is
-a continuous linear map `bumpChartFieldL x ρ z : E →L[ℝ] T_z M`. A family given in this form
+The chart formula gives continuous linear dependence of the field value at `z` on `v`,
+expressed by `bumpChartFieldL x ρ z : E →L[ℝ] T_z M`. A family given in this form
 satisfies the linearity hypothesis of
 `TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField_clm`, about horizontal lifts.
 
