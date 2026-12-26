@@ -264,14 +264,11 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
   have hall := mapsTo_flowOf_univ (K := {p | CMDiffAt 1 (T% w) p ∧ w p = v p}) hv hT₀ hP hx
     (fun s hs ↦ ⟨hw s hs, hvw s hs⟩)
-  have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) w := by
-    refine (isMIntegralCurve_congr_vectorField (w := v) fun s ↦ (hall (mem_univ s)).2).2 ?_
-    exact isMIntegralCurve_iff_isMIntegralCurveAt.2 fun s ↦ isMIntegralCurveAt_flowOf hv
-      (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s)
-  refine ⟨mem_flowDomain.mpr ?_, ?_⟩
-  · rw [hγ.maximalIntegralCurveInterval_eq_univ (flowOf_zero v x)]
-    exact mem_univ t
-  · simpa using hγ.flowOf_eq (fun s ↦ (hall (mem_univ s)).1) t
+  have hd := mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne'
+  obtain ⟨_, a, b, -, -, h0, ht, -⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp (hd t))
+  exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (hall (mem_univ s)).1) h0
+    (fun s _ ↦ hd s) (fun s _ ↦ (hall (mem_univ s)).2) ht
 
 /-- Let `v` be `C¹` on an open set `U` containing the trajectory of `x` under `v` from time `0`
 to time `t`. If `w` agrees with `v` on `U`, its flow is defined at `(t, x)` and equals that of `v`.

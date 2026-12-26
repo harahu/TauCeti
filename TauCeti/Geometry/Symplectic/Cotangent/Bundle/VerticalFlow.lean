@@ -46,8 +46,8 @@ of the Hamiltonian flow of `g ∘ π`; on `T*M` itself the action of `β` is tra
   the field and curve formulas assuming invertibility at the point or along the line.
 * `TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj_of_isInvertible_flat`:
   the flow formula on Banach manifolds under the same invertibility assumption along the line.
-  The corollary
-  `flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat`
+  For globally `C²` functions, the corollary
+  `ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat`
   describes the image of the zero section.
 * `TauCeti.CotangentBundle.hamiltonianVectorField_comp_proj`: in finite dimension,
   `X_(g ∘ π)(x, p) = (0, -dg_x)`.
@@ -55,8 +55,9 @@ of the Hamiltonian flow of `g ∘ π`; on `T*M` itself the action of `β` is tra
   `t ↦ (x, p - t dg_x)` is an integral curve of `X_(g ∘ π)`.
 * `TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`: the Hamiltonian flow of
   `g ∘ π` in finite dimension is the fibre translation `(x, p) ↦ (x, p - t dg_x)`.
-* `TauCeti.CotangentBundle.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`: the
-  time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.
+* `ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`: in finite dimension, for
+  globally `C²` functions `g`, the time-one map of `g ∘ π` carries the zero section to the graph
+  of `d(-g)`.
 
 ## References
 
@@ -151,9 +152,11 @@ theorem flowOf_hamiltonianVectorField_comp_proj_of_isInvertible_flat
     SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
       (h s) (hgπ s)) t
 
-/-- If the canonical flat map is invertible along the lines `t ↦ (x, -t dg_x)`, the time-one
-map of `g ∘ π` carries the zero section to the graph of `d(-g)`. -/
-theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat
+/-- Let `g` be globally `C²` on a Hausdorff Banach manifold. If the canonical flat map is
+invertible along every line `t ↦ (x, -t dg_x)`, the time-one map of `g ∘ π` carries the zero
+section to the graph of `d(-g)`. -/
+theorem
+  _root_.ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat
     {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (h : ∀ (y : M) (t : ℝ), ((symplecticForm I M).flat
       ⟨y, 0 - t • mvfderiv I g y⟩).IsInvertible) :
@@ -207,14 +210,14 @@ theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBu
 /-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`
 function `g` on a finite-dimensional manifold `M`, the time-one map of the Hamiltonian flow of
 `g ∘ π` sends the zero covector `0_x` to `(x, -dg_x)`. -/
-theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection {g : M → ℝ}
+theorem _root_.ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection {g : M → ℝ}
     (hg : ContMDiff I 𝓘(ℝ) 2 g) :
     flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
         zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) =
       fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y
         (mvfderiv I (-g) y) := by
   let := FiniteDimensional.completeSpace ℝ E
-  exact flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat hg
+  exact hg.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection_of_isInvertible_flat
     (fun _ _ ↦ isSymplectic_symplecticForm.isNondegenerate.isInvertible_flat _)
 
 end CotangentBundle

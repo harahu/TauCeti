@@ -24,15 +24,19 @@ Now suppose that on consecutive windows `Y` is a time-dependent multiple of the 
 nonzero times sampled by their respective windows, the flow across all the windows is the ordered
 flow `ψ^(G 0)_(τ 0) ∘ ⋯ ∘ ψ^(G (k-1))_(τ (k-1))` (`TauCeti.orderedFlowOf`), where `τ i` is the
 increase of the antiderivative across the window of `G i`
-(`TauCeti.timeDependentFlowOf_eq_orderedFlowOf`). This is how a time-dependent field realizes a
-prescribed ordered flow, for instance inside the slab of a continuation field.
+(`TauCeti.timeDependentFlowOf_eq_orderedFlowOf`). With at least one window the flow is defined
+at every starting point. With no windows the formula reduces to the identity map. This is how
+a time-dependent field realizes a prescribed ordered flow, for instance inside the slab of a
+continuation field.
 
 ## Main results
 
 * `TauCeti.timeDependentFlowOf_eq_of_eq_smul`: existence and the flow formula on one window
   from a single rescaled solution.
+* `TauCeti.timeDependentFlowOf_eq_flowOf_of_eq_smul`: comparison with the autonomous flow
+  from a given point, assuming it exists at the nonzero sampled times.
 * `TauCeti.timeDependentFlowOf_eq_orderedFlowOf`: the formula across consecutive windows,
-  without assuming completeness of the suspension.
+  with domain membership for a nonempty family, without completeness of the suspension.
 -/
 
 public section
@@ -77,9 +81,14 @@ theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {γ
   simpa only [sub_self] using And.intro (mem_timeDependentFlowDomain_of_hasMFDerivAt h hs ht)
     (timeDependentFlowOf_eq_of_hasMFDerivAt hY h hs ht)
 
--- An active window determines the autonomous field from a single time slice. For an inactive
--- window the rescaled time is constant, so no autonomous solution is needed, even at time zero.
-private theorem timeDependentFlowOf_eq_flowOf_of_eq_smul {G : (x : M) → TangentSpace I x}
+/-- **Comparison with the autonomous flow across one window.** Suppose the jointly `C¹` field
+`Y` satisfies `Y w = ρ w • G` and `A' = ρ` on `(a, b)`, with `s, t ∈ (a, b)`. Assume the
+autonomous flow from `p` is defined at every nonzero time `A w - A s` sampled by this window.
+Then the flow of `Y` from `s` to `t` is defined at `p` and equals the flow of `G` for time
+`A t - A s`. A nonzero rate at one time determines `G` from a time slice of `Y`. If the rate
+vanishes throughout the window, the two maps fix `p` and no autonomous solution is required,
+even at time zero. -/
+theorem timeDependentFlowOf_eq_flowOf_of_eq_smul {G : (x : M) → TangentSpace I x}
     {A ρ : ℝ → ℝ} {a b s t : ℝ} (hs : s ∈ Ioo a b) (ht : t ∈ Ioo a b)
     (p : M) (h : ∀ w ∈ Ioo a b, HasDerivAt A (ρ w) w ∧ Y w = ρ w • G ∧
       (A w ≠ A s → (A w - A s, p) ∈ flowDomain G)) :
@@ -119,23 +128,24 @@ where `A i` is an antiderivative of `ρ i`. Assume `G i` has trajectories from e
 nonzero times `A i w - A i (u (i + 1))` sampled on this interval. If the rate vanishes throughout
 a window, the corresponding field can be arbitrary. Then the flow from
 `u k` to `u 0` is the ordered flow of the fields `G i` for the times `A i (u i) - A i (u (i + 1))`.
-The field `G (k - 1)` runs first, and `G 0` last. -/
+For `k > 0` the flow is defined at every point, with `G (k - 1)` running first and `G 0` last.
+For `k = 0` both maps are the identity even if the flow domain is empty. -/
 theorem timeDependentFlowOf_eq_orderedFlowOf {k : ℕ} {G : Fin k → (x : M) → TangentSpace I x}
     {u : Fin (k + 1) → ℝ} {A ρ : Fin k → ℝ → ℝ}
     (hwin : ∀ i, ∃ a b, u i.succ ∈ Ioo a b ∧ u i.castSucc ∈ Ioo a b ∧
       ∀ w ∈ Ioo a b, HasDerivAt (A i) (ρ i w) w ∧ Y w = ρ i w • G i ∧
         (A i w ≠ A i (u i.succ) → ∀ p, (A i w - A i (u i.succ), p) ∈ flowDomain (G i))) :
-    timeDependentFlowOf Y (u (Fin.last k)) (u 0) =
-      orderedFlowOf G fun i ↦ A i (u i.castSucc) - A i (u i.succ) := by
-  -- With no windows, the time map is the identity even if its domain is empty.
-  suffices ∀ x, (u (Fin.last k) ≠ u 0 → ((u (Fin.last k), u 0), x) ∈ timeDependentFlowDomain Y) ∧
+    (0 < k → ∀ x, ((u (Fin.last k), u 0), x) ∈ timeDependentFlowDomain Y) ∧
+      timeDependentFlowOf Y (u (Fin.last k)) (u 0) =
+        orderedFlowOf G fun i ↦ A i (u i.castSucc) - A i (u i.succ) := by
+  suffices ∀ x, (0 < k → ((u (Fin.last k), u 0), x) ∈ timeDependentFlowDomain Y) ∧
       timeDependentFlowOf Y (u (Fin.last k)) (u 0) x =
         orderedFlowOf G (fun i ↦ A i (u i.castSucc) - A i (u i.succ)) x from
-    funext fun x ↦ (this x).2
+    ⟨fun hk x ↦ (this x).1 hk, funext fun x ↦ (this x).2⟩
   induction k with
   | zero =>
     intro x
-    exact ⟨fun h ↦ (h rfl).elim, by
+    exact ⟨fun h ↦ (lt_irrefl _ h).elim, by
       simp only [orderedFlowOf_of_fin_zero, id]
       exact timeDependentFlowOf_self Y _ x⟩
   | succ k ih =>
@@ -149,10 +159,9 @@ theorem timeDependentFlowOf_eq_orderedFlowOf {k : ℕ} {G : Fin k → (x : M) �
     have hhead (p : M) := timeDependentFlowOf_eq_flowOf_of_eq_smul hY h1 h0 p
       (fun w hw ↦ ⟨(hab w hw).1, (hab w hw).2.1, fun he ↦ (hab w hw).2.2 he p⟩)
     have hmem : ((u (Fin.last (k + 1)), u 1), x) ∈ timeDependentFlowDomain Y := by
-      by_cases he : u (Fin.last (k + 1)) = u 1
-      · rw [he]
-        exact mem_timeDependentFlowDomain_self_of_mem (hhead x).1
-      exact htail.1 he
+      rcases Nat.eq_zero_or_pos k with rfl | hk
+      · exact mem_timeDependentFlowDomain_self_of_mem (hhead x).1
+      exact htail.1 hk
     obtain ⟨hm, he⟩ := timeDependentFlowOf_trans_of_mem hY hmem (hhead _).1
     refine ⟨fun _ ↦ hm, ?_⟩
     rw [← he, (hhead _).2, htail.2, orderedFlowOf_succ, comp_apply]

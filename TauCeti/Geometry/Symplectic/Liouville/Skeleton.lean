@@ -53,7 +53,7 @@ the other.
   there.
 * `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
   its skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory is continuous
+* `ContinuousOn.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory is continuous
   and converges lies in the skeleton.
 * `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
   skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
@@ -131,7 +131,7 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
 
 /-- A point lies in the skeleton if its forward trajectory is continuous and converges.
 The trajectory together with its limit is compact. -/
-theorem mem_liouvilleSkeleton_of_tendsto
+theorem _root_.ContinuousOn.mem_liouvilleSkeleton_of_tendsto
     (hc : ContinuousOn (fun t ↦ flowOf Z t x) (Ici 0)) {p : M}
     (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z := by
   have hcont : Continuous fun t : ℝ≥0 ↦ flowOf Z t x :=

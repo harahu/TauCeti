@@ -259,12 +259,15 @@ def bumpChartFieldL (z : M) : E →L[ℝ] TangentSpace I z :=
     map_add' := fun v w ↦ bumpChartField_add v w z
     map_smul' := fun c v ↦ bumpChartField_smul c v z
     cont := by
+      -- The model tangent fibre at each `p` is definitionally `E`.
+      let W (v : E) : (p : E) → TangentSpace 𝓘(ℝ, E) p := fun p ↦ ((ρ p : ℝ) • v : E)
+      change Continuous (fun v ↦ chartField (I := I) x (W v) z)
       by_cases h : z ∈ (extChartAt I x).source
-      · simp only [bumpChartField_def, chartField, h, ↓reduceIte]
+      · simp only [chartField_of_mem h, mpullback_apply]
         exact (mfderiv I 𝓘(ℝ, E) (extChartAt I x) z).inverse.continuous.comp
           (show Continuous (fun v : E ↦ (ρ (extChartAt I x z) : ℝ) • v) from
             continuous_const.smul continuous_id)
-      simp only [bumpChartField_def, chartField, h, ↓reduceIte]
+      simp only [chartField_of_notMem h]
       exact continuous_const }
 
 @[simp]
@@ -331,6 +334,7 @@ theorem isMIntegralCurveOn_bumpChartField {c : E} {J : Set ℝ}
     IsMIntegralCurveOn (fun s ↦ (extChartAt I x).symm (c + s • v)) (bumpChartField x ρ v) J :=
   isMIntegralCurveOn_chartField_add_smul hJt fun s hs ↦ by
     simp only [ρ.one_of_mem_closedBall (hJ s hs), one_smul]
+    -- The model tangent fibre at `c + s • v` is definitionally `E`.
     rfl
 
 /-- If the open inner ball of `ρ` lies in the chart target and contains both `c` and `c + t • v`,
