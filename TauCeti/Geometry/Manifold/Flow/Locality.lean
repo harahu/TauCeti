@@ -56,6 +56,8 @@ transitions whose last leg runs where the fields agree
   suffices that `w` be `C¹` and agree with `v` at the points of one period.
 * `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: on a boundaryless Banach manifold with
   `v` globally `C¹`, trajectories near a trajectory segment inside an open set stay in it.
+* `ContMDiffOn.exists_isMIntegralCurveOn_of_mapsTo_flowOf`: an integral curve on a larger
+  open interval stays in the same open set and realizes the endpoint of the flow.
 * `ContMDiffOn.flowOf_eq_of_eqOn`: the flows agree at `(t, x)` if the fields agree and are `C¹`
   on an open set containing the trajectory from time `0` to `t`.
 * `TauCeti.eventually_flowOf_eq_of_eqOn`: on a boundaryless Banach manifold with `v` globally
@@ -270,6 +272,24 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (hall (mem_univ s)).1) h0
     (fun s _ ↦ hd s) (fun s _ ↦ (hall (mem_univ s)).2) ht
 
+/-- **An integral curve staying in an open set.** Suppose `v` is `C¹` on `U` and the flow
+from `x` is defined through time `t` and stays in `U` between `0` and `t`. There is an integral
+curve on an open interval containing both times, taking values in `U` and joining `x` to
+`flowOf v t x`. -/
+theorem _root_.ContMDiffOn.exists_isMIntegralCurveOn_of_mapsTo_flowOf
+    (hv : ContMDiffOn I I.tangent 1 (T% v) U) (hU : IsOpen U)
+    (ht : (t, x) ∈ flowDomain v) (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
+    ∃ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ v (Ioo a b) ∧ γ 0 = x ∧
+      0 ∈ Ioo a b ∧ t ∈ Ioo a b ∧ flowOf v t x = γ t ∧ MapsTo γ (Ioo a b) U := by
+  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
+  have hsub := (hγ.mono hseg).mapsTo_of_mapsTo_flowOf hγx hU hv ht htU
+  have hopen := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hU
+  obtain ⟨c, d, hcd, hγU⟩ := hopen.exists_Ioo_subset_of_uIcc_subset (subset_inter hseg hsub)
+  exact ⟨γ, c, d, hγ.mono (hγU.trans inter_subset_left), hγx, hcd left_mem_uIcc,
+    hcd right_mem_uIcc, (flowOf_apply v t x).trans heq, fun _ hs ↦ (hγU hs).2⟩
+
 /-- Let `v` be `C¹` on an open set `U` containing the trajectory of `x` under `v` from time `0`
 to time `t`. If `w` agrees with `v` on `U`, its flow is defined at `(t, x)` and equals that of `v`.
 Neither field needs regularity outside `U`. -/
@@ -277,22 +297,15 @@ theorem _root_.ContMDiffOn.flowOf_eq_of_eqOn (hv : ContMDiffOn I I.tangent 1 (T%
     (hU : IsOpen U) (hvw : EqOn w v U) (ht : (t, x) ∈ flowDomain v)
     (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  -- The witness stays in `U` on the closed segment, hence on a slightly larger open interval.
-  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
-  have hsub := (hγ.mono hseg).mapsTo_of_mapsTo_flowOf hγx hU hv ht htU
-  have hopen := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hU
-  obtain ⟨c, d, hcd, hγU⟩ := hopen.exists_Ioo_subset_of_uIcc_subset (subset_inter hseg hsub)
-  have hγw : IsMIntegralCurveOn γ w (Ioo c d) := fun s hs ↦ by
-    simpa only [hvw (hγU hs).2] using (hγ.mono (hγU.trans inter_subset_left)) s hs
+  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq, hγU⟩ :=
+    hv.exists_isMIntegralCurveOn_of_mapsTo_flowOf hU ht htU
+  have hγw : IsMIntegralCurveOn γ w (Ioo a b) := fun s hs ↦ by
+    simpa only [hvw (hγU hs)] using hγ s hs
   have hw : ContMDiffOn I I.tangent 1 (T% w) U := hv.congr fun y hy ↦ by simp [hvw hy]
-  have hc := hcd left_mem_uIcc
-  have hd := hcd right_mem_uIcc
-  refine ⟨mem_flowDomain.mpr (hγw.subset_maximalIntegralCurveInterval hc hγx hd), ?_⟩
-  rw [flowOf_apply, flowOf_apply, heq]
-  exact hγw.eqOn_maximalIntegralCurve (fun _ hs ↦ hw.contMDiffAt (hU.mem_nhds (hγU hs).2))
-    hc hγx hd
+  refine ⟨mem_flowDomain.mpr (hγw.subset_maximalIntegralCurveInterval h0 hγx ht'), ?_⟩
+  rw [heq, flowOf_apply]
+  exact hγw.eqOn_maximalIntegralCurve (fun _ hs ↦ hw.contMDiffAt (hU.mem_nhds (hγU hs)))
+    h0 hγx ht'
 
 variable [BoundarylessManifold I M]
 

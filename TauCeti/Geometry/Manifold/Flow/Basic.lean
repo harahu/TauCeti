@@ -44,6 +44,8 @@ compact set.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
 * `TauCeti.flowOf_mem_connectedComponent`: the flow keeps every point in its connected component.
+* `MDifferentiable.apply_flowOf_of_mfderiv_apply_eq_zero`: the flow preserves every differentiable
+  first integral, including for incomplete fields.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
   domain.
 * `TauCeti.mfderiv_flowOf_trajectory_apply`, `TauCeti.mfderiv_flowOf_trajectory_zero_apply`: the
@@ -229,6 +231,23 @@ theorem flowOf_mem_connectedComponent (v : (x : M) → TangentSpace I x) (t : �
       ⟨0, left_mem_uIcc, rfl⟩ ⟨t, right_mem_uIcc, rfl⟩
   · rw [flowOf_of_notMem ht]
     exact mem_connectedComponent
+
+/-- **The maximal flow preserves first integrals.** If the derivative of `g` vanishes on `v`,
+then `g` takes the same value at `x` and at `flowOf v t x`. In the flow domain this follows along
+an integral curve through `x`. Outside the domain the flow returns `x` by definition. -/
+theorem _root_.MDifferentiable.apply_flowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N}
+    {v : (x : M) → TangentSpace I x} (hg : MDifferentiable I J g)
+    (hvg : ∀ y, mfderiv I J g y (v y) = 0) (t : ℝ) (x : M) :
+    g (flowOf v t x) = g x := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, ht', heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+    rw [flowOf_apply, heq]
+    exact hγ.apply_eq_of_mfderiv_apply_eq_zero isPreconnected_Ioo
+      (fun _ _ ↦ hg _) (fun _ _ ↦ hvg _) h0 ht'
+  rw [flowOf_of_notMem ht]
 
 /-- If a trajectory is defined on `(0, b)` with `0 < b` but not at `b`, then `b` is the least
 upper bound of its flow-domain times. -/

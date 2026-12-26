@@ -61,6 +61,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
 In the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
+* `mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn`:
+  the Hamiltonian flow of every linear combination is defined for all time on the compact
+  component and stays in it.
 * `coe_componentFlowAction_single`: the vector `t eᵢ` acts by the flow of `Fᵢ` for time `t`.
 * `coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback`: the action is the restriction
   of the flow action on any neighbourhood of the component where the restricted flows are complete.
@@ -133,19 +136,22 @@ private theorem coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn
 
 include hσ hF hcomm hK
 
-/-- The Hamiltonian flow of a linear combination `v ⬝ᵥ F` of Poisson-commuting functions keeps a
-compact component of a level in itself. -/
-private theorem flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn (v : ι → ℝ)
-    (t : ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) :
-    flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y ∈
-      connectedComponentIn (F ⁻¹' {F x}) x := by
+/-- The Hamiltonian flow of a linear combination `v ⬝ᵥ F` of smooth Poisson-commuting functions
+is defined for all time from each point of a compact component of a level and stays in it. -/
+theorem mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
+    (v : ι → ℝ) (t : ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) :
+    (t, y) ∈ flowDomain (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) ∧
+      flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y ∈
+        connectedComponentIn (F ⁻¹' {F x}) x := by
   obtain ⟨W, hLW, -, hcommW, hcW⟩ :=
     hσ.isNondegenerate.exists_opens_isCompleteVectorField_hamiltonianVectorField
       (hF.of_le (by simp)) hcomm hK
   have hFW : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : W → ι → ℝ) :=
     hF.comp contMDiff_subtypeVal
-  rw [hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hFW hcommW hcW v t
-    ⟨y, hLW hy⟩]
+  obtain ⟨ht, he⟩ := hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
+    hFW hcommW hcW v t ⟨y, hLW hy⟩
+  refine ⟨ht, ?_⟩
+  rw [he]
   exact hσ.coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn hFW hcommW hcW _ hy _
 
 /-! ### The action on a compact component -/
@@ -159,7 +165,8 @@ needed. -/
 def componentFlowAction (v : ι → ℝ) (y : connectedComponentIn (F ⁻¹' {F x}) x) :
     connectedComponentIn (F ⁻¹' {F x}) x :=
   ⟨flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) 1 y,
-    hσ.flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn hF hcomm hK v 1 y.property⟩
+    (hσ.mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
+      hF hcomm hK v 1 y.property).2⟩
 
 /-- The vector `v` moves a point of the component by the time-one map of the flow of `v ⬝ᵥ F`. -/
 @[simp]
@@ -184,8 +191,8 @@ theorem coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback {W : Open
       (((hσ.mpullback_subtype_val W).hamiltonianFlowAction hF' hcomm' hc' v).toMul
         ⟨y, hLW y.property⟩ : M) := by
   rw [coe_componentFlowAction,
-    hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF' hcomm' hc' v 1
-      ⟨y, hLW y.property⟩, one_smul]
+    (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF' hcomm' hc' v 1
+      ⟨y, hLW y.property⟩).2, one_smul]
 
 /-- **For complete vector fields, the flow action on a compact component is the restriction of
 the Hamiltonian flow action.** -/
@@ -209,7 +216,7 @@ theorem coe_componentFlowAction_smul (v : ι → ℝ) (t : ℝ)
   rw [hσ.coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback hF hcomm hK hLW hFW hcommW
     hcW]
   exact (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hFW hcommW hcW
-    v t ⟨y, hLW y.property⟩).symm
+    v t ⟨y, hLW y.property⟩).2.symm
 
 /-- **The action on a compact component restricts to the flows on the coordinate axes.** The
 vector `t eᵢ` moves a point of the component along the maximal flow of `Fᵢ` for time `t`. -/

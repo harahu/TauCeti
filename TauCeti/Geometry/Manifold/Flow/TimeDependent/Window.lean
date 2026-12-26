@@ -74,11 +74,8 @@ theorem _root_.ContMDiff.timeDependentFlowOf_eq_of_eq_smul
     have hcomp := (hγ _ (mem_image_of_mem _ hu)).comp u
       ((hA u hu).sub_const (A s)).hasFDerivAt.hasMFDerivAt.hasMFDerivWithinAt
       (mapsTo_image (fun v ↦ A v - A s) (Ioo a b))
-    have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (γ (A u - A s))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (G (γ (A u - A s))) ∘L .toSpanSingleton ℝ (ρ u) := by
-      ext
-      simp [hYG u hu]
-    rw [heq]
+    rw [hYG u hu, ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ← ContinuousLinearMap.toSpanSingleton_comp_toSpanSingleton]
     exact hcomp.hasMFDerivAt (isOpen_Ioo.mem_nhds hu)
   simpa only [sub_self] using And.intro (mem_timeDependentFlowDomain_of_hasMFDerivAt h hs ht)
     (timeDependentFlowOf_eq_of_hasMFDerivAt hY h hs ht)

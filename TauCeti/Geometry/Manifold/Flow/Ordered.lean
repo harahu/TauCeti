@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.Flow.RestPoint
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Ordered compositions of flows
@@ -222,15 +221,8 @@ theorem _root_.MDifferentiable.apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h (y : M) : g (flowOf (v 0) (s 0) y) = g y := by
-      by_cases ht : (s 0, y) ∈ flowDomain (v 0)
-      · obtain ⟨γ, a, b, hγ, hy, h0, ht', heq⟩ :=
-          exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-        rw [flowOf_apply, heq, ← hy]
-        exact hγ.apply_eq_of_mfderiv_apply_eq_zero isPreconnected_Ioo
-          (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) h0 ht'
-      · rw [flowOf_of_notMem ht]
-    rw [orderedFlowOf_succ, Function.comp_apply, h]
+    rw [orderedFlowOf_succ, Function.comp_apply,
+      hg.apply_flowOf_of_mfderiv_apply_eq_zero (hvg 0)]
     exact ih (fun i ↦ hvg i.succ) _
 
 end Inverse
