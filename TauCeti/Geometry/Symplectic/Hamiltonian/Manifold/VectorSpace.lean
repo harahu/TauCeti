@@ -59,9 +59,9 @@ theorem isMIntegralCurve_hamiltonianFlow_constSmooth
 vector field of the linear theory is globally Lipschitz. -/
 theorem isCompleteVectorField_hamiltonianVectorField_constSmooth
     (hX : LipschitzWith L (ω.hamiltonianVectorField H)) :
-    IsCompleteVectorField (ω.constSmooth.hamiltonianVectorField H) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    ⟨_, by simp, ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x⟩
+    IsCompleteVectorField (ω.constSmooth.hamiltonianVectorField H) := by
+  rw [hamiltonianVectorField_constSmooth]
+  exact hX.isCompleteVectorField
 
 /-- **The two Hamiltonian flows agree.** For a Hamiltonian with globally Lipschitz vector
 field, the flow of the Hamiltonian vector field of the constant symplectic form `ω.constSmooth` is

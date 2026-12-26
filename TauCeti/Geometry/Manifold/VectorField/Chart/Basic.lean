@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Topology.Order.Interval.Basic
@@ -49,11 +50,12 @@ satisfies the linearity hypothesis of
   `TauCeti.bumpChartField_extChartAt_symm` and
   `TauCeti.bumpChartField_extChartAt_symm_of_mem_closedBall` give its values in the chart;
   `TauCeti.contMDiff_bumpChartField` and `TauCeti.bumpChartField_eq_zero` control its regularity
-  and support. In the inner ball `TauCeti.isMIntegralCurveOn_bumpChartField` and
-  `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_symm` identify straight lines with
-  velocity `v` in the chart as integral curves and as trajectories of the maximal flow, and
-  `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub` shows that the field in the
-  direction from `x` to a nearby point `z` moves `x` to `z` in time one.
+  and support. In the inner ball `TauCeti.isMIntegralCurveOn_bumpChartField` identifies
+  straight lines of velocity `v` in the chart as integral curves.
+  `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_symm` gives existence and the
+  endpoint of the maximal curve. `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub`
+  shows that the field in the direction from `x` to a nearby point `z` has a trajectory
+  defined at time one that moves `x` to `z`.
 * `TauCeti.bumpChartFieldL`: the continuous linear map `v ↦ bumpChartField x ρ v z`;
   `TauCeti.bumpChartField_add` and `TauCeti.bumpChartField_smul` give the linearity.
 
@@ -259,9 +261,12 @@ def bumpChartFieldL (z : M) : E →L[ℝ] TangentSpace I z :=
     map_add' := fun v w ↦ bumpChartField_add v w z
     map_smul' := fun c v ↦ bumpChartField_smul c v z
     cont := by
-      -- The model tangent fibre at each `p` is definitionally `E`.
+      -- The model tangent fibre at each `p` is definitionally `E`. Give the field its
+      -- dependent type so both chart evaluation lemmas match it.
       let W (v : E) : (p : E) → TangentSpace 𝓘(ℝ, E) p := fun p ↦ ((ρ p : ℝ) • v : E)
-      change Continuous (fun v ↦ chartField (I := I) x (W v) z)
+      have hdef (v : E) : bumpChartField x ρ v z = chartField x (W v) z :=
+        bumpChartField_def v z
+      simp only [hdef]
       by_cases h : z ∈ (extChartAt I x).source
       · simp only [chartField_of_mem h, mpullback_apply]
         exact (mfderiv I 𝓘(ℝ, E) (extChartAt I x) z).inverse.continuous.comp
@@ -338,20 +343,20 @@ theorem isMIntegralCurveOn_bumpChartField {c : E} {J : Set ℝ}
     rfl
 
 /-- If the open inner ball of `ρ` lies in the chart target and contains both `c` and `c + t • v`,
-the maximal integral curve of `bumpChartField x ρ v` through `(extChartAt I x).symm c` is the
-straight line `s ↦ (extChartAt I x).symm (c + s • v)` up to time `t`. -/
+the maximal integral curve of `bumpChartField x ρ v` through `(extChartAt I x).symm c` is defined
+at time `t` and has chart coordinates `c + t • v` there. -/
 theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
     (hρ : ball (extChartAt I x x) ρ.rIn ⊆ (extChartAt I x).target) {c : E} {t : ℝ}
     (hc : c ∈ ball (extChartAt I x x) ρ.rIn)
     (hct : c + t • v ∈ ball (extChartAt I x x) ρ.rIn) :
-    maximalIntegralCurve (bumpChartField x ρ v) ((extChartAt I x).symm c) t =
-      (extChartAt I x).symm (c + t • v) := by
+    t ∈ maximalIntegralCurveInterval (bumpChartField x ρ v) ((extChartAt I x).symm c) ∧
+      maximalIntegralCurve (bumpChartField x ρ v) ((extChartAt I x).symm c) t =
+        (extChartAt I x).symm (c + t • v) := by
   -- Convexity keeps the segment in the inner ball. Openness gives an interval around it.
   have hseg : uIcc 0 t ⊆ (fun s : ℝ ↦ c + s • v) ⁻¹' ball (extChartAt I x x) ρ.rIn := by
-    rw [← segment_eq_uIcc]
-    rintro _ ⟨a, b, ha, hb, hab, rfl⟩
-    simpa only [mem_preimage, smul_eq_mul, mul_zero, zero_add, smul_add, ← smul_assoc,
-      ← add_assoc, ← add_smul, hab, one_smul] using convex_ball _ _ hc hct ha hb hab
+    intro s hs
+    exact (convex_ball _ _).segment_subset hc hct
+      (by simpa using add_smul_mem_segment (p := c) (v := v) hs)
   obtain ⟨a, b, hsub, hball⟩ := (isOpen_ball.preimage (by fun_prop : Continuous
     (fun s : ℝ ↦ c + s • v))).exists_Ioo_subset_of_uIcc_subset hseg
   have hγ := isMIntegralCurveOn_bumpChartField v (fun _ hs ↦ hρ (hball hs))
@@ -363,23 +368,25 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
   let Y : (p : E) → TangentSpace 𝓘(ℝ, E) p := fun p ↦ ((ρ p : ℝ) • v : E)
   have hY : CMDiff 1 (T% Y) :=
     contMDiff_vectorSpace_iff_contDiff.2 (ρ.contDiff.smul contDiff_const)
-  rw [← flowOf_apply]
-  refine (hγ.flowOf_eq_of_locallyInjective (f := extChartAt I x) (Y := Y)
+  rw [← mem_flowDomain, ← flowOf_apply]
+  refine hγ.flowOf_eq_of_locallyInjective (f := extChartAt I x) (Y := Y)
     (hsub left_mem_uIcc) (by simp) (hsub right_mem_uIcc) (isOpen_extChartAt_source x)
     (fun s hs ↦ hsrc s hs)
     (fun s hs ↦ ⟨_, (isOpen_extChartAt_source x).mem_nhds (hsrc s hs), (extChartAt I x).injOn⟩)
-    (fun _ hz ↦ mdifferentiableAt_extChartAt (by simpa using hz)) ?_ (fun _ _ ↦ hY _)).2
+    (fun _ hz ↦ mdifferentiableAt_extChartAt (by simpa using hz)) ?_ (fun _ _ ↦ hY _)
   intro z hz
   rw [bumpChartField_def, chartField_of_mem (w := Y) hz, mpullback_apply]
   exact (isInvertible_mfderiv_extChartAt hz).self_apply_inverse _
 
 /-- If the open inner ball of `ρ` lies in the chart target and contains the coordinates of `z`,
-the cut-off field in the direction of the coordinate difference moves `x` to `z` in time one. -/
+the trajectory from `x` in the direction of the coordinate difference is defined at time one
+and reaches `z` then. -/
 theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M]
     (hρ : ball (extChartAt I x x) ρ.rIn ⊆ (extChartAt I x).target) {z : M}
     (hz : z ∈ (extChartAt I x).source)
     (hzρ : extChartAt I x z ∈ ball (extChartAt I x x) ρ.rIn) :
-    maximalIntegralCurve (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x 1 = z := by
+    1 ∈ maximalIntegralCurveInterval (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x ∧
+      maximalIntegralCurve (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x 1 = z := by
   have h := maximalIntegralCurve_bumpChartField_extChartAt_symm
     (extChartAt I x z - extChartAt I x x) hρ (c := extChartAt I x x) (t := 1)
     (mem_ball_self ρ.rIn_pos) (by simpa only [one_smul, add_sub_cancel] using hzρ)

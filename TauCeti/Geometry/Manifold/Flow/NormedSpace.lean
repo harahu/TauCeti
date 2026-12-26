@@ -22,7 +22,8 @@ time, not just locally or at points where their totalized values happen to be de
 
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
 No completeness or finite-dimensionality assumption is needed for translation and dilation.
-On a real Banach space a globally Lipschitz field has the same maximal flow as the global flow
+On a real Banach space a globally Lipschitz field is complete
+(`LipschitzWith.isCompleteVectorField`). Its maximal flow agrees with the global flow
 given by the Lipschitz ODE theory (`LipschitzWith.flowOf_eq_flowOfLipschitz`), even when the
 field is not differentiable.
 
@@ -38,17 +39,22 @@ open scoped Manifold NNReal
 
 namespace TauCeti
 
+/-- A globally Lipschitz field on a real Banach space is complete. Each orbit of the
+Lipschitz flow provides a global solution through its starting point. -/
+theorem _root_.LipschitzWith.isCompleteVectorField {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) :
+    IsCompleteVectorField (I := 𝓘(ℝ, E)) v :=
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    ⟨fun t ↦ flowOfLipschitz v hv t x, (flowOfLipschitz v hv).map_zero_apply x,
+      isMIntegralCurve_iff_isIntegralCurve.mpr (isIntegralCurve_flowOfLipschitz hv x)⟩
+
 /-- **The maximal flow of a globally Lipschitz field on a Banach space** agrees at every time
 with the global flow given by the Lipschitz ODE theory. -/
 theorem _root_.LipschitzWith.flowOf_eq_flowOfLipschitz {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) (t : ℝ) :
     flowOf (I := 𝓘(ℝ, E)) v t = flowOfLipschitz v hv t := by
   funext x
-  have h : IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun s ↦ flowOfLipschitz v hv s x) v :=
-    isMIntegralCurve_iff_isIntegralCurve.mpr (isIntegralCurve_flowOfLipschitz hv x)
-  have ht : t ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x := by
-    rw [h.maximalIntegralCurveInterval_eq_univ ((flowOfLipschitz v hv).map_zero_apply x)]
-    exact mem_univ _
+  have ht := hv.isCompleteVectorField.mem_maximalIntegralCurveInterval x t
   obtain ⟨γ, a, b, hγ, hx, h0, ht', heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
   refine (flowOf_apply (I := 𝓘(ℝ, E)) v t x).trans (heq.trans ?_)
   rw [← hx]

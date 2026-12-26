@@ -132,9 +132,8 @@ theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X 
   · by_contra hy
     rw [mem_insert_iff, not_or] at hy
     have hfix := fun u ↦ hXK u _ hy.2
-    have hback := (timeDependentFlowOf_trans_of_mem hX h
-      (mem_timeDependentFlowDomain_of_forall_eq_zero hfix t s)).2
-    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix, timeDependentFlowOf_self] at hback
+    have hback := (timeDependentFlowOf_symm_of_mem hX h).2
+    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix] at hback
     exact hy.1 hback
   simp [timeDependentFlowOf_of_notMem h]
 

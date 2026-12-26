@@ -100,9 +100,9 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
   rw [Diffeotopy.final_apply, compactlySupportedFlowDiffeotopy_apply]
   dsimp only
   rw [Set.Icc.coe_one, one_mul]
-  exact maximalIntegralCurve_bumpChartField_extChartAt_sub
+  exact (maximalIntegralCurve_bumpChartField_extChartAt_sub
     (fun _ hp ↦ hρt ((mem_ball.mp hp).trans ρ.rIn_lt_rOut).le)
-    hys hyr
+    hys hyr).2
 
 /-- **Homogeneity lemma.** For two points `x` and `y` of a preconnected open subset `U` of a
 finite-dimensional Hausdorff boundaryless manifold, some diffeotopy fixing everything outside a
@@ -164,9 +164,9 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
     isCompact_extChartAt_symm_image_closedBall hρ
   refine ⟨v, hv, ⟨_, hKV, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
   rw [flowOf_apply]
-  exact maximalIntegralCurve_bumpChartField_extChartAt_sub
+  exact (maximalIntegralCurve_bumpChartField_extChartAt_sub
     (fun _ hp ↦ hρ ((mem_ball.mp hp).trans ρ.rIn_lt_rOut).le)
-    hys hyr
+    hys hyr).2
 
 /-- On a preconnected Hausdorff boundaryless smooth manifold of finite dimension, any point
 `y` is reached from `x` by the time-one flow of a compactly supported smooth vector field.

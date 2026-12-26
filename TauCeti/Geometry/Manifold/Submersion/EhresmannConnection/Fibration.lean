@@ -120,7 +120,7 @@ private theorem exists_radialTransport [BoundarylessManifold I P] (hf : IsSubmer
   have hbase {y : B} (hy : y ∈ e.source) (hyr : e y ∈ Metric.ball (e b) ρ.rIn) :
       flowOf (X (e y - e b)) 1 b = y :=
     (flowOf_apply _ _ _).trans (maximalIntegralCurve_bumpChartField_extChartAt_sub
-      (fun _ hp ↦ hρ ((Metric.mem_ball.mp hp).trans ρ.rIn_lt_rOut).le) hy hyr)
+      (fun _ hp ↦ hρ ((Metric.mem_ball.mp hp).trans ρ.rIn_lt_rOut).le) hy hyr).2
   let U := e.source ∩ e ⁻¹' Metric.ball (e b) ρ.rIn
   have hδ : ContMDiffOn (J.prod I) (𝓘(ℝ, F).prod I) ∞
       (fun z : B × P ↦ (e z.1 - e b, z.2)) (U ×ˢ univ) := by
