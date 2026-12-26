@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
